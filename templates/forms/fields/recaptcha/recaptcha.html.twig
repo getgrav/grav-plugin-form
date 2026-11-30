@@ -42,6 +42,15 @@
                 (function() {
                     window.GravRecaptchaInitializers = window.GravRecaptchaInitializers || {};
 
+                    // The form the widget belongs to. A theme can give a wrapper the form's
+                    // id as well, so look for the enclosing <form> first and only ever take a
+                    // <form> element by id; getElementById() would return the wrapper.
+                    function findForm(formId, container) {
+                        const own = container ? container.closest('form') : null;
+                        if (own) return own;
+                        return document.querySelector('form#' + CSS.escape(formId));
+                    }
+
                     function addHiddenInput(form, name, value) {
                         const existing = form.querySelector('input[type="hidden"][name="' + name + '"]');
                         if (existing) {
@@ -59,7 +68,7 @@
                         const formId = container.dataset.formId;
                         const siteKey = container.dataset.sitekey;
                         const action = container.dataset.action;
-                        const form = document.getElementById(formId);
+                        const form = findForm(formId, container);
 
                         if (!form) return;
 
@@ -88,7 +97,7 @@
                                         }
 
                                         setTimeout(() => {
-                                            const currentForm = document.getElementById(formId);
+                                            const currentForm = findForm(formId, null);
                                             if (currentForm && !currentForm.dataset.recaptchaListenerAttached) {
                                                 currentForm.addEventListener('submit', submitHandler);
                                                 currentForm.dataset.recaptchaListenerAttached = 'true';
@@ -145,6 +154,15 @@
                 (function() {
                     window.GravRecaptchaInitializers = window.GravRecaptchaInitializers || {};
 
+                    // The form the widget belongs to. A theme can give a wrapper the form's
+                    // id as well, so look for the enclosing <form> first and only ever take a
+                    // <form> element by id; getElementById() would return the wrapper.
+                    function findForm(formId, container) {
+                        const own = container ? container.closest('form') : null;
+                        if (own) return own;
+                        return document.querySelector('form#' + CSS.escape(formId));
+                    }
+
                     function addHiddenInput(form, name, value) {
                         const existing = form.querySelector('input[type="hidden"][name="' + name + '"]');
                         if (existing) {
@@ -164,7 +182,7 @@
                         const lang = container.dataset.lang;
                         const theme = container.dataset.theme;
                         const callbackId = container.dataset.callbackId || formId;
-                        const form = document.getElementById(formId);
+                        const form = findForm(formId, container);
                         let widgetId = null;
 
                         if (!form) return;
@@ -234,7 +252,7 @@
                                         }
 
                                         setTimeout(() => {
-                                            const currentForm = document.getElementById(formId);
+                                            const currentForm = findForm(formId, null);
                                             if (currentForm && !currentForm.dataset.recaptchaListenerAttached) {
                                                 currentForm.addEventListener('submit', submitHandler);
                                                 currentForm.dataset.recaptchaListenerAttached = 'true';
@@ -372,7 +390,8 @@
 
                     // Form submit handler to check if captcha is completed
                     document.addEventListener('DOMContentLoaded', function() {
-                        const form = document.getElementById('{{ formId }}');
+                        // Only a <form> with this id: a theme wrapper can carry the same id.
+                        const form = document.querySelector('form#' + CSS.escape('{{ formId }}'));
                         if (form) {
                             form.addEventListener('submit', function(event) {
                                 const response = grecaptcha.getResponse();

@@ -49,7 +49,7 @@
                         return;
                     }
 
-                    const form = document.getElementById('{{ formId }}');
+                    const form = document.querySelector('form#' + CSS.escape('{{ formId }}')); // a theme wrapper can carry the same id
                     if (!form) {
                         console.error('Cannot find form #{{ formId }}');
                         return;
