@@ -1174,6 +1174,18 @@ class Form implements FormInterface, ArrayAccess
                 $filesystem = Filesystem::getInstance();
                 $folder = $filesystem->dirname($destination);
 
+                // Some streams can't be written through, user:// among them, so save
+                // to the real folder the stream points to.
+                /** @var UniformResourceLocator $locator */
+                $locator = Grav::instance()['locator'];
+                if ($locator->isStream($folder)) {
+                    $resolved = (string) $locator->findResource($folder, true, true);
+                    if ($resolved !== '') {
+                        $destination = $resolved . '/' . $filesystem->basename($destination);
+                        $folder = $resolved;
+                    }
+                }
+
                 if (!static::isAllowedUploadFolder($folder)
                     || (!is_dir($folder) && !@mkdir($folder, 0777, true) && !is_dir($folder))) {
                     $grav = Grav::instance();

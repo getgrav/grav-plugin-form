@@ -197,7 +197,14 @@ export default class FilesField {
     }
 
     onDropzoneError(file, response, xhr) {
-        let message = xhr && response.error ? response.error.message : response;
+        // Dropzone passes its own errors as text, and a server error as the parsed
+        // JSON, which the form plugin sends as {status, message}.
+        let message = response;
+        if (response && typeof response === 'object') {
+            message = (response.error && response.error.message) || response.message ||
+                translations.PLUGIN_FORM.DROPZONE_RESPONSE_ERROR.replace('{{statusCode}}', xhr ? xhr.status : '');
+        }
+        message = $('<div>').text(String(message)).html();
         $(file.previewElement).find('[data-dz-errormessage]').html(message);
 
         return this.handleError({
