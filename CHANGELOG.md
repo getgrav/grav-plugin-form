@@ -1,3 +1,10 @@
+# v9.2.10
+## 11/30/2026
+
+1. [](#bugfix)
+    * Uploaded files are saved to their destination only once the captcha has passed. Before, a submission the captcha refused still left its files in the upload folder, so anyone could put files there without solving it
+    * The reCAPTCHA and Turnstile scripts find their own form even when a theme gives a wrapper element the form's id. reCAPTCHA v3 used to take the wrapper, call `submit()` on it and throw `form.submit is not a function`, so the first click on the submit button did nothing and visitors had to click twice
+
 # v9.2.9
 ## 11/30/2026
 

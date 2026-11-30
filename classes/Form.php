@@ -1063,9 +1063,14 @@ class Form implements FormInterface, ArrayAccess
         $process = $this->items['process'] ?? [];
         $legacyUploads = !isset($process['upload']) || $process['upload'] !== true;
 
+        // Uploaded files are only saved to their destination once the captcha has passed,
+        // so a submission the captcha refuses can't leave files behind. They are saved
+        // just before the first action that isn't a captcha check, which is still before
+        // anything (save, email, a plugin's action) that needs them.
+        $copyPending = $legacyUploads;
+        $stopped = false;
         if ($legacyUploads) {
             $this->legacyUploads();
-            $this->copyFiles();
         }
 
         if (is_array($process)) {
@@ -1094,6 +1099,11 @@ class Form implements FormInterface, ArrayAccess
                     continue;
                 }
 
+                if ($copyPending && !in_array($action, CaptchaManager::PROCESS_ACTIONS, true)) {
+                    $this->copyFiles();
+                    $copyPending = false;
+                }
+
                 $event = new Event(['form' => $this, 'action' => $action, 'params' => $data]);
                 $grav->fireEvent('onFormProcessed', $event);
 
@@ -1102,9 +1112,14 @@ class Form implements FormInterface, ArrayAccess
                     $redirect_code = $event['redirect_code'];
                 }
                 if ($event->isPropagationStopped()) {
+                    $stopped = true;
                     break;
                 }
             }
+        }
+
+        if ($copyPending && !$stopped) {
+            $this->copyFiles();
         }
 
         $this->getFlash()->delete();
