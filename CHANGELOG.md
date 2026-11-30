@@ -1,3 +1,9 @@
+# v9.2.9
+## 11/29/2026
+
+1. [](#bugfix)
+    * File field uploads can go to `cache://` and `tmp://` folders again, as well as `user/`. Since 9.2.4 a form with a destination such as `cache://applications` refused every upload with "Destination not allowed". Grav's own `compiled`, `twig` and `doctrine` cache folders and the `tmp/forms` folder that holds form state are still refused
+
 # v9.2.8
 ## 11/27/2026
 

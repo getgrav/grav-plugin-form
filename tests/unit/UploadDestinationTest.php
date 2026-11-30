@@ -12,7 +12,7 @@ class UploadDestinationTest extends TestCase
     {
         self::$root = sys_get_temp_dir() . '/form-dest-' . bin2hex(random_bytes(4));
         foreach (['user/themes/quark/templates/partials', 'user/themes/quark/images', 'user/plugins/blog/templates',
-                     'user/plugins/blog/admin/templates', 'user/data', 'user/pages/01.home', 'system/templates', 'outside'] as $dir) {
+                     'user/plugins/blog/admin/templates', 'user/data', 'user/pages/01.home', 'system/templates', 'outside', 'cache/twig', 'tmp/forms'] as $dir) {
             mkdir(self::$root . '/' . $dir, 0777, true);
         }
         symlink(self::$root . '/user/themes/quark/templates', self::$root . '/user/data/linked');
@@ -35,6 +35,10 @@ class UploadDestinationTest extends TestCase
             'page folder named like an account' => ['user/pages/accounts'],
             'folder starting like a refused one' => ['user/configuration'],
             'images folder' => ['user/images/uploads'],
+            'cache subfolder' => ['cache/applications'],
+            'cache subfolder not created yet' => ['cache/uploads/resumes'],
+            'cache folder named like a refused one' => ['cache/twiglets'],
+            'tmp subfolder' => ['tmp/uploads'],
         ];
     }
 
@@ -76,6 +80,18 @@ class UploadDestinationTest extends TestCase
             'plugin folder' => ['user/plugins/blog/files'],
             'blueprints folder' => ['user/blueprints'],
             'blueprints subfolder' => ['user/blueprints/pages'],
+            'cache root' => ['cache'],
+            'tmp root' => ['tmp'],
+            'compiled cache' => ['cache/compiled'],
+            'compiled config cache' => ['cache/compiled/config'],
+            'Twig cache' => ['cache/twig/ab'],
+            'Doctrine cache' => ['cache/doctrine/abc123'],
+            'Twig cache in capitals' => ['cache/TWIG'],
+            'form state in tmp' => ['tmp/forms/session/form'],
+            'dot-dot out of cache' => ['cache/applications/../../outside'],
+            'dot-dot from cache into config' => ['cache/../user/config'],
+            'dot-dot from cache into compiled' => ['cache/applications/../compiled'],
+            'folder next to cache' => ['cache-old/applications'],
         ];
     }
 
@@ -84,6 +100,6 @@ class UploadDestinationTest extends TestCase
         $path = $folder[0] === '/' ? $folder : self::$root . '/' . $folder;
         $templates = [self::$root . '/user/themes/quark/templates', self::$root . '/user/themes/quark/images', self::$root . '/system/templates'];
 
-        return Form::uploadFolderAllowed($path, self::$root . '/user', $templates);
+        return Form::uploadFolderAllowed($path, self::$root . '/user', $templates, [self::$root . '/cache', self::$root . '/tmp']);
     }
 }
