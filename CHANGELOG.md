@@ -1,3 +1,11 @@
+# v9.2.9
+## 11/30/2026
+
+1. [](#bugfix)
+    * File field uploads can go to `cache://` and `tmp://` folders again, as well as `user/`. Since 9.2.4 a form with a destination such as `cache://applications` refused every upload with "Destination not allowed". Grav's own `compiled`, `twig` and `doctrine` cache folders and the `tmp/forms` folder that holds form state are still refused
+    * A file field whose destination is a `user://` stream, such as `user://data/applications`, no longer fails when the form is sent. The upload worked, but saving the file at submit went through the read-only `user://` stream and stopped with "mkdir() not allowed", so the visitor got an error page and no email went out. Files are now saved to the real folder the stream points to
+    * A refused file upload now shows the server's reason, such as "Unable to upload file resume.pdf: Destination not allowed", instead of `[object Object]`
+
 # v9.2.8
 ## 11/27/2026
 
