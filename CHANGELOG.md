@@ -1,3 +1,9 @@
+# v9.2.11
+## 12/03/2026
+
+1. [](#bugfix)
+    * A plugin that rejects a submission by throwing a plain `RuntimeException` from `onFormValidationProcessed` shows its message on the form again, instead of ending the request with a fatal error
+
 # v9.2.10
 ## 11/30/2026
 

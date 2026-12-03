@@ -1051,7 +1051,7 @@ class Form implements FormInterface, ArrayAccess
         } catch (ValidationException | RuntimeException $e) {
             $this->status = 'error';
             $this->message = $this->message ?? $e->getMessage();
-            $this->messages = array_merge($this->messages, $e->getMessages());
+            $this->messages = array_merge($this->messages, $e instanceof ValidationException ? $e->getMessages() : []);
             $event = new Event(['form' => $this, 'message' => $this->message, 'messages' => $this->messages]);
             $grav->fireEvent('onFormValidationError', $event);
             if ($event->isPropagationStopped()) {
