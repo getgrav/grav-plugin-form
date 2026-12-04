@@ -1,3 +1,9 @@
+# v9.2.12
+## 12/04/2026
+
+1. [](#bugfix)
+    * A form set to `disabled: true` is no longer processed when a submission for it arrives anyway. It already rendered read-only, without its buttons. Thanks @akinerkisa
+
 # v9.2.11
 ## 12/03/2026
 
