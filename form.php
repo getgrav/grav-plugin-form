@@ -1436,6 +1436,11 @@ class FormPlugin extends Plugin
                 return false;
             }
 
+            // A disabled form is read-only: it renders without a nonce or buttons and is never processed.
+            if (!$form->isEnabled()) {
+                return false;
+            }
+
             if (isset($form->xhr_submit) && $form->xhr_submit && $this->isFormXhrRequest()) {
                 $form->set('template', $form->template ?? 'form-xhr');
             }
