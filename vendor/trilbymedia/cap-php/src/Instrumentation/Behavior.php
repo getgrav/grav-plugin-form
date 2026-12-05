@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace TrilbyMedia\Cap\Instrumentation;
 
-/** Experimental behavior rules from capjs-core 0.1.11 behavior.js. @internal */
+/** Experimental behavior rules from capjs-core 0.1.23 behavior.js. @internal */
 final class Behavior
 {
     private const WEIGHTS = ['bh_malformed' => .9, 'bh_replayed' => .95, 'bh_untrusted_activation' => .9, 'bh_linear_path' => .85, 'bh_polynomial_path' => .85, 'bh_hidden_activation' => .85, 'bh_uniform_typing' => .75, 'bh_superhuman_typing' => .5, 'bh_activation_unseen' => .7, 'bh_too_fast' => .6, 'bh_screen_coords_leak' => .5, 'bh_warp_click' => .35, 'bh_instant_press' => .3, 'bh_center_hit' => .3, 'bh_instant_key' => .2, 'bh_idle_then_act' => .15, 'bh_touch_geometry' => .15, 'bh_unexplained_scroll' => .3];
@@ -178,7 +178,7 @@ final class Behavior
             $signals['pointerType'] = ['mouse', 'pen', 'touch'][$a['pt']];
             if ($t['vis'] < 0) $flags[] = 'bh_activation_unseen';
             elseif ($fine && $a['t'] - $t['vis'] < 120) $flags[] = 'bh_too_fast';
-            if ($a['sox'] == 0 && $a['soy'] == 0 && !$t['env'][4] && $t['env'][5] >= 40) $flags[] = 'bh_screen_coords_leak';
+            if ($a['pt'] !== 2 && $a['sox'] == 0 && $a['soy'] == 0 && !$t['env'][4] && $t['env'][5] >= 40) $flags[] = 'bh_screen_coords_leak';
             if ($a['w'] >= 16 && $a['h'] >= 16 && abs($a['cx']) < .75 && abs($a['cy']) < .75) $flags[] = 'bh_center_hit';
             if ($t['us'] >= 0 && $a['t'] >= $t['us'] && $a['t'] - $t['us'] < 2000) $flags[] = 'bh_unexplained_scroll';
             if ($fine && $dwell !== null && $dwell < 8) $flags[] = 'bh_instant_press';

@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace TrilbyMedia\Cap\Instrumentation;
 
-/** Browser probe rules from capjs-core 0.1.11 detect.js. @internal */
+/** Browser probe rules from capjs-core 0.1.23 detect.js. @internal */
 final class Detector
 {
+    private const OUTER_HEIGHT_SLACK = 20;
+    private const BRAVE_SCREENS = ['1280x800', '1366x768', '1440x900', '1680x1050', '1920x1080', '2560x1440', '3840x2160'];
+
     private static function num(mixed $v): bool
     {
         return (is_int($v) || is_float($v)) && is_finite((float)$v);
@@ -55,8 +58,8 @@ final class Detector
         $blank = count(array_filter($widths, static fn ($n) => $n <= 0));
         $geo = count($widths) >= 6;
         $dpr = $s['screen']['dpr'] ?? null;
-        $hinted = self::num($dpr) && !$mobile && ((preg_match('/\bCrOS\b/', $ua) && round($dpr) == $dpr) || (preg_match('/\bLinux\b/', $ua) && !str_contains($ua, 'Android') && $dpr <= 1));
-        $add('geometry_quantized', !($geo && count($whole) >= 5 && count(array_unique($whole)) >= 3 && !$hinted));
+        $hinted = self::num($dpr) && !$mobile && ((preg_match('/\bCrOS\b/', $ua) && round($dpr) == $dpr) || (preg_match('/\bLinux\b/', $ua) && !str_contains($ua, 'Android') && ($dpr <= 1 || ($gecko && round($dpr) == $dpr))) || (str_contains($ua, 'Windows NT') && $chromium && !$gecko));
+        $add('geometry_quantized', !($geo && count($whole) >= ($gecko ? count($widths) : 5) && count(array_unique($whole)) >= 3 && !$hinted));
         $add('geometry_unmeasured', !$geo || $blank < count($widths));
         $add('webdriver_true', ($s['webdriver'] ?? null) !== true);
         $add('webdriver_stripped', !($chromium && !array_key_exists('webdriver', $s)));
@@ -64,16 +67,21 @@ final class Detector
         $sc = $s['screen'] ?? [];
         $ow = $s['outerWH'] ?? [];
         $iw = $s['innerWH'] ?? [];
-        $add('window_exceeds_screen', !(self::num($ow[1] ?? null) && self::num($sc['height'] ?? null) && $ow[1] > $sc['height'] + 16 && ($s['isExtended'] ?? null) === false));
-        $add('viewport_override', !(!$mobile && self::num($iw[0] ?? null) && self::num($iw[1] ?? null) && ($iw[0] == ($sc['width'] ?? null)) && ($iw[1] == ($sc['height'] ?? null)) && self::num($ow[1] ?? null) && $ow[1] > $iw[1]));
+        $mn = $s['mainNav'] ?? null;
+        $screenKey = (is_int($sc['width'] ?? null) || is_float($sc['width'] ?? null) || is_string($sc['width'] ?? null)) && (is_int($sc['height'] ?? null) || is_float($sc['height'] ?? null) || is_string($sc['height'] ?? null)) ? $sc['width'] . 'x' . $sc['height'] : '';
+        $braveScreen = ($mn['brave'] ?? null) === true && in_array($screenKey, self::BRAVE_SCREENS, true);
+        $singleMonitor = ($s['isExtended'] ?? null) === false && !$braveScreen;
+        $outerTaller = self::num($ow[1] ?? null) && self::num($sc['height'] ?? null) && $ow[1] > $sc['height'] + self::OUTER_HEIGHT_SLACK;
+        $desktopModePhone = preg_match('/\bX11; Linux\b/', $ua) === 1 && self::num($s['maxTouchPoints'] ?? null) && $s['maxTouchPoints'] > 0 && self::num($sc['width'] ?? null) && $sc['width'] < 600;
+        $add('window_exceeds_screen', !(!$mobile && !$desktopModePhone && $outerTaller && $singleMonitor));
+        $add('viewport_override', !(!$mobile && !$braveScreen && self::num($iw[0] ?? null) && self::num($iw[1] ?? null) && self::num($sc['width'] ?? null) && self::num($sc['height'] ?? null) && $iw[0] == $sc['width'] && $iw[1] == $sc['height'] && self::num($ow[1] ?? null) && $ow[1] > $iw[1]));
         $brands = is_array($s['uaData']['brands'] ?? null) ? implode(' ', array_filter($s['uaData']['brands'], 'is_string')) : '';
         $add('headless_token', !preg_match('/headlesschrome/i', $brands . ' ' . $ua));
         $hev = $s['hev'] ?? null;
-        $add('ua_hints_blank', !($chromium && !$mobile && ($s['uaDataPresent'] ?? null) === true && (($s['uaData']['brands'] ?? null) === [] || (is_array($hev) && ($hev['fv'] ?? null) === '' && ($hev['fl'] ?? null) === ''))));
+        $add('ua_hints_blank', !($chromium && !$mobile && ($s['uaDataPresent'] ?? null) === true && ($s['uaData']['brands'] ?? null) === []), false);
         $add('stealth_patches', ($s['stealth']['iframe'] ?? null) !== true && ($s['stealth']['runtime'] ?? null) !== true);
         $add('juggler_package', !($gecko && ($s['juggler'] ?? null) === true));
         $add('chrome_object_missing', !(($s['uaDataPresent'] ?? null) === true && !$mobile && ($s['maxTouchPoints'] ?? null) === 0 && ($s['engine']['hasChrome'] ?? null) === false && !preg_match('/QtWebEngine/i', $ua)));
-        $mn = $s['mainNav'] ?? null;
         $wn = $s['workerNav'] ?? null;
         $mismatched = false;
         if (is_array($mn) && is_array($wn)) {
@@ -81,9 +89,36 @@ final class Detector
             if (($mn['brave'] ?? null) !== true) {
                 array_push($fields, 'languages', 'hc', 'gl');
             }
-            $ios = ($mn['platform'] ?? null) === 'MacIntel' && preg_match('/^(iPad|iPhone|iPod)/', $wn['platform'] ?? '') && ($s['maxTouchPoints'] ?? 0) > 1;
+            $ios = ($mn['platform'] ?? null) === 'MacIntel' && is_string($wn['platform'] ?? null) && preg_match('/^(iPad|iPhone|iPod)/', $wn['platform']) && ($s['maxTouchPoints'] ?? 0) > 1;
+            $geckoDesktopMode = false;
+            if ($gecko) {
+                $deskOk = preg_match('/^Mozilla\/5\.0 \(X11; Linux x86_64; rv:(\d+)\.0\) Gecko\/20100101 Firefox\/(\d+)\.0$/D', is_string($mn['ua'] ?? null) ? $mn['ua'] : '', $deskM);
+                $droidOk = preg_match('/^Mozilla\/5\.0 \(Android [\d.]+; (?:Mobile|Tablet|TV); rv:(\d+)\.0\) Gecko\/(\d+)\.0 Firefox\/(\d+)\.0$/D', is_string($wn['ua'] ?? null) ? $wn['ua'] : '', $droidM);
+                $geckoDesktopMode = $deskOk === 1 && $droidOk === 1 && count(array_unique([...array_slice($deskM, 1), ...array_slice($droidM, 1)])) === 1;
+            }
+            $isInt = static fn (mixed $v): bool => is_int($v) || (is_float($v) && is_finite($v) && floor($v) == $v);
+            $noisedCores = false;
+            if (preg_match('/\bChrome\//', $ua) && $isInt($mn['hc'] ?? null) && $isInt($wn['hc'] ?? null)) {
+                $n = (int)min(16, max(2, $wn['hc'])) & ~1;
+                $noisedCores = $mn['hc'] == $n || ($n > 2 && $mn['hc'] == $n - 2) || ($n > 4 && $mn['hc'] == $n - 4);
+            }
+            $vivoCores = preg_match('/\bAndroid [\d.]+; V\d{4}[A-Z]{0,2}\b/', $ua) === 1 && $isInt($mn['hc'] ?? null) && $isInt($wn['hc'] ?? null) && $mn['hc'] <= 2 && $wn['hc'] > $mn['hc'];
             foreach ($fields as $f) {
-                if (isset($mn[$f], $wn[$f]) && !($f === 'platform' && $ios) && $mn[$f] !== $wn[$f]) {
+                if (!isset($mn[$f], $wn[$f])) {
+                    continue;
+                }
+                $x = $mn[$f];
+                $y = $wn[$f];
+                if (($f === 'platform' && $ios) || ($f === 'ua' && $geckoDesktopMode)) {
+                    continue;
+                }
+                if ($f === 'hc' && ($noisedCores || $vivoCores || (($mn['ddg'] ?? null) === true && self::num($x) && ($x == 4 || $x == 8)))) {
+                    continue;
+                }
+                if ($f === 'brands' && ($mn['ddg'] ?? null) === true && self::withoutDdg($x) === self::withoutDdg($y)) {
+                    continue;
+                }
+                if ($x !== $y) {
                     $mismatched = true;
                 }
             }
@@ -100,6 +135,16 @@ final class Detector
         preg_match('/Chrome\/(\d+)/', $ua, $major);
         $at = $s['activeText'] ?? [];
         $add('os_mismatch', !(str_contains($ua, 'Windows NT') && (int)($major[1] ?? 0) >= 138 && ($at[0] ?? null) === 'rgb(255, 0, 0)' && ($at[1] ?? null) === false), false);
+        $tzo = self::num($s['tzo'] ?? null) ? $s['tzo'] : null;
+        $add('timezone_override', !($tzo !== null && $tzo != 0 && fmod((float)$tzo, 15.0) == 0 && abs($tzo) <= 1680), false);
+        $claimsWindows = str_contains($ua, 'Windows NT');
+        $claimsUnix = preg_match('/Macintosh|Mac OS X|X11|Linux x86_64|CrOS/', $ua) === 1;
+        $lc = is_array($s['lc'] ?? null) && array_is_list($s['lc']) ? $s['lc'] : [];
+        $libcWin = self::num($lc[0] ?? null) && $lc[0] == 2147483647 && ($lc[1] ?? null) === false;
+        $libcUnix = self::num($lc[0] ?? null) && $lc[0] == 1215752191 && ($lc[1] ?? null) === true;
+        $add('libc_mismatch', !(!$mobile && (($claimsWindows && $libcUnix) || ($claimsUnix && !$claimsWindows && $libcWin))), false);
+        $ws = self::num($s['ws'] ?? null) && ($s['ws'] == 3 || $s['ws'] == 4) ? (int)$s['ws'] : null;
+        $add('editing_mismatch', !(!$mobile && $chromium && !$gecko && $ws !== null && (($claimsWindows && $ws === 3) || ($claimsUnix && !$claimsWindows && $ws === 4))), false);
         $lg = $s['langs'] ?? [];
         $add('languages_inconsistent', !(($lg[0] ?? null) === 0 || (self::num($lg[0] ?? null) && $lg[0] > 0 && ($lg[1] ?? null) === false)), false);
         $host = $s['host'] ?? null;
@@ -108,10 +153,19 @@ final class Detector
         if (is_array($hn) && is_array($mn)) {
             $fields = ['platform', 'brands'];
             if (($mn['brave'] ?? null) !== true) {
-                array_push($fields, 'languages', 'hc');
+                $fields[] = 'languages';
+            }
+            if (($mn['brave'] ?? null) !== true && ($mn['ddg'] ?? null) !== true && ($hn['ddg'] ?? null) !== true) {
+                $fields[] = 'hc';
             }
             foreach ($fields as $f) {
-                if (isset($mn[$f], $hn[$f]) && $mn[$f] !== $hn[$f]) {
+                if (!isset($mn[$f], $hn[$f])) {
+                    continue;
+                }
+                if ($f === 'brands' && (($mn['ddg'] ?? null) === true || ($hn['ddg'] ?? null) === true) && self::withoutDdg($mn[$f]) === self::withoutDdg($hn[$f])) {
+                    continue;
+                }
+                if ($mn[$f] !== $hn[$f]) {
                     $frameDiff = true;
                 }
             }
@@ -127,7 +181,7 @@ final class Detector
         $add('canvas_noise', !(($cv[0] ?? null) === 0 && self::num($cv[1] ?? null) && $cv[1] > 64), false);
         $arch = strtolower(is_string($hev['ar'] ?? null) ? $hev['ar'] : '');
         $nan = ($s['na'] ?? null) === 255 ? 'x86' : (($s['na'] ?? null) === 127 ? 'arm' : null);
-        $desktop = $arch === 'x86' && $nan === 'arm' && preg_match('/^Linux (armv|aarch64)/', $mn['platform'] ?? '');
+        $desktop = $arch === 'x86' && $nan === 'arm' && is_string($mn['platform'] ?? null) && preg_match('/^Linux (armv|aarch64)/', $mn['platform']);
         $add('arch_mismatch', !($nan !== null && in_array($arch, ['x86', 'arm'], true) && $arch !== $nan && !$desktop));
         $ig = is_array($s['ig'] ?? null) ? array_filter($s['ig'], 'is_string') : [];
         $add('injected_globals', !$ig, false);
@@ -140,8 +194,8 @@ final class Detector
         $glsh = $s['glsh'] ?? null;
         $renderer = is_string($glsh['r'] ?? null) ? $glsh['r'] : $gl;
         $translated = $glsh['t'] ?? null;
-        $metal = preg_match('/Metal|^Apple GPU$/i', $renderer) === 1;
-        $add('shader_mismatch', !($renderer !== '' && in_array($translated, ['hlsl', 'metal', 'glsl'], true) && $metal !== ($translated === 'metal')), false);
+        $metal = preg_match('/Metal|^Apple GPU$/iD', $renderer) === 1;
+        $add('shader_mismatch', !(!$gecko && $renderer !== '' && in_array($translated, ['hlsl', 'metal', 'glsl'], true) && $metal !== ($translated === 'metal')), false);
         $gpuFamily = !empty($s['gpu']) && empty($s['gpu']['n']) ? self::family($s['gpu']['v'] ?? '') : null;
         $glFamily = self::family($renderer);
         $add('webgpu_mismatch', !($gpuFamily && $glFamily && $gpuFamily !== $glFamily && !$mobile), false);
@@ -153,6 +207,11 @@ final class Detector
         $attrs = is_array($host['ha'] ?? null) ? $host['ha'] : [];
         $add('html_automation_attr', !array_filter($attrs, static fn ($k) => is_string($k) && preg_match('/playwright|puppeteer|selenium|webdriver|cdp|automation|crawl|scrap/i', $k)), false);
         return ['pass' => !$blocked, 'blockedBy' => $blocked, 'riskFlags' => $risk];
+    }
+
+    private static function withoutDdg(mixed $v): mixed
+    {
+        return is_string($v) ? implode(',', array_filter(explode(',', $v), static fn ($x) => !str_starts_with($x, 'DuckDuckGo/'))) : $v;
     }
 
     private static function family(mixed $s): ?string

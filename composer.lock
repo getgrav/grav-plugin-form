@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "8220cc2bd2d2cf2c70f061ffe46f61e6",
+    "content-hash": "4f15d219d25e0f87b24f60f1befc452e",
     "packages": [
         {
             "name": "google/recaptcha",
@@ -60,16 +60,16 @@
         },
         {
             "name": "trilbymedia/cap-php",
-            "version": "1.2.0",
+            "version": "1.3.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/trilbymedia/cap-php.git",
-                "reference": "2989e361192a74fd6dde3e9c6dedb23789723bf6"
+                "reference": "fe9465dd5990cf3c38b34bdbb59a70cdf3ffbe58"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/trilbymedia/cap-php/zipball/2989e361192a74fd6dde3e9c6dedb23789723bf6",
-                "reference": "2989e361192a74fd6dde3e9c6dedb23789723bf6",
+                "url": "https://api.github.com/repos/trilbymedia/cap-php/zipball/fe9465dd5990cf3c38b34bdbb59a70cdf3ffbe58",
+                "reference": "fe9465dd5990cf3c38b34bdbb59a70cdf3ffbe58",
                 "shasum": ""
             },
             "require": {
@@ -113,9 +113,10 @@
             ],
             "support": {
                 "issues": "https://github.com/trilbymedia/cap-php/issues",
-                "source": "https://github.com/trilbymedia/cap-php/tree/1.2.0"
+                "source": "https://github.com/trilbymedia/cap-php/tree/1.3.0"
             },
-            "time": "2026-11-09T18:45:05+00:00"
+            "time": "2026-12-05T19:51:40+00:00",
+            "published-time": "2026-12-05T20:39:16+00:00"
         }
     ],
     "packages-dev": [],
@@ -132,5 +133,5 @@
     "platform-overrides": {
         "php": "8.1.0"
     },
-    "plugin-api-version": "2.9.0"
+    "plugin-api-version": "2.11.0"
 }
