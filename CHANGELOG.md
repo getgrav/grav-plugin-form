@@ -1,3 +1,9 @@
+# v9.2.13
+## 12/05/2026
+
+1. [](#improved)
+    * The bundled Cap widget is updated to 0.1.65, still served from your own site
+
 # v9.2.12
 ## 12/04/2026
 
