@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace TrilbyMedia\Cap\Instrumentation;
 
-/** Local agent evidence from capjs-core 0.1.11. No network requests or signature verification. @internal */
+/** Local agent evidence from capjs-core 0.1.23. No network requests or signature verification. @internal */
 final class Agents
 {
     private const RANK = ['low' => 1, 'medium' => 2, 'high' => 3];
