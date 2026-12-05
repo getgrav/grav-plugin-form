@@ -1,3 +1,10 @@
+# v9.2.13
+## 12/05/2026
+
+1. [](#improved)
+    * The bundled Cap widget is updated to 0.1.65, still served from your own site
+    * Cap's browser check is updated to cap-php 1.3.0 (capjs-core 0.1.23): fewer false positives on Brave, DuckDuckGo, Helium, Vivo, phones in desktop mode and Firefox on Linux, and its DevTools check now logs a plain "[cap] ... safe to ignore" message instead of an error [#666](https://github.com/getgrav/grav-plugin-form/issues/666)
+
 # v9.2.12
 ## 12/04/2026
 

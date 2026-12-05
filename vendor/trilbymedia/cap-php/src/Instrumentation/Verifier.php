@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace TrilbyMedia\Cap\Instrumentation;
 
-/** Bound instrumentation verification from capjs-core 0.1.11. @internal */
+/** Bound instrumentation verification from capjs-core 0.1.23. @internal */
 final class Verifier
 {
     public static function boundValues(array $binding, string $serialized): array
