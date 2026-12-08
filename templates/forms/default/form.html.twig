@@ -6,8 +6,24 @@
 {% set field_layout = field_layout ?? layout %}
 
 <div id="{{ form.id }}-wrapper" class="form-wrapper">
-{# Keep here for Backwards Compatibility #}
-{% include 'partials/form-messages.html.twig' %}
+{# Keep here for Backwards Compatibility.
+   The container is always rendered, empty when there is no message, so screen readers have a live region to watch,
+   and it is focused after a submit so the message is read out and scrolled into view on long forms. #}
+<div class="form-messages" role="status" aria-live="polite" tabindex="-1">
+{%- include 'partials/form-messages.html.twig' -%}
+</div>
+{% if form.message %}
+  {% do assets.addInlineJs("
+    document.addEventListener('DOMContentLoaded', function () {
+        var wrapper = document.getElementById(" ~ (form.id ~ '-wrapper')|json_encode ~ ");
+        var region = wrapper && wrapper.querySelector('.form-messages');
+        if (region && region.textContent.trim()) {
+            region.focus({ preventScroll: true });
+            region.scrollIntoView({ block: 'center' });
+        }
+    });
+  ", {'group': 'bottom'}) %}
+{% endif %}
 
 {% set scope = scope ?: form.scope is defined ? form.scope : 'data.' %}
 {% set multipart = '' %}
