@@ -1,7 +1,7 @@
 name: Form
 slug: form
 type: plugin
-version: 9.2.13
+version: 9.2.14
 description: Enables forms handling and processing
 icon: check-square
 author:
@@ -104,6 +104,16 @@ form:
             0: PLUGIN_ADMIN.DISABLED
           validate:
             type: bool
+
+        message_position:
+          type: select
+          label: PLUGIN_FORM.MESSAGE_POSITION
+          help: PLUGIN_FORM.MESSAGE_POSITION_HELP
+          default: top
+          options:
+            top: PLUGIN_FORM.MESSAGE_POSITION_TOP
+            before_buttons: PLUGIN_FORM.MESSAGE_POSITION_BEFORE_BUTTONS
+            bottom: PLUGIN_FORM.MESSAGE_POSITION_BOTTOM
 
         modular_form_fix:
           type: toggle

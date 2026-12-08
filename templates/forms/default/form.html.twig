@@ -5,13 +5,20 @@
 {% set layout = layout ?? form.layout ?? 'default' %}
 {% set field_layout = field_layout ?? layout %}
 
-<div id="{{ form.id }}-wrapper" class="form-wrapper">
-{# Keep here for Backwards Compatibility.
-   The container is always rendered, empty when there is no message, so screen readers have a live region to watch,
+{# Where the status message goes: top (default), before_buttons or bottom. Set per form or in the plugin config. #}
+{% set message_position = form.message_position ?? config.plugins.form.message_position ?? 'top' %}
+{% if message_position not in ['top', 'before_buttons', 'bottom'] %}{% set message_position = 'top' %}{% endif %}
+
+{# The container is always rendered, empty when there is no message, so screen readers have a live region to watch,
    and it is focused after a submit so the message is read out and scrolled into view on long forms. #}
-<div class="form-messages" role="status" aria-live="polite" tabindex="-1">
+{% set form_messages %}
+<div class="form-messages form-messages--{{ message_position|replace({'_': '-'}) }}" role="status" aria-live="polite" tabindex="-1">
 {%- include 'partials/form-messages.html.twig' -%}
 </div>
+{% endset %}
+
+<div id="{{ form.id }}-wrapper" class="form-wrapper">
+{% if message_position == 'top' %}{{ form_messages|raw }}{% endif %}
 {% if form.message %}
   {% do assets.addInlineJs("
     document.addEventListener('DOMContentLoaded', function () {
@@ -210,6 +217,7 @@
   {% endblock %}
 
   {% block embed_buttons %}
+    {% if message_position == 'before_buttons' %}{{ form_messages|raw }}{% endif %}
     {{ override_inner_markup_buttons_start|raw }}
 
     {{ override_inner_markup_buttons|raw }}
@@ -218,6 +226,8 @@
   {% endblock %}
 
 {% endembed %}
+
+{% if message_position == 'bottom' %}{{ form_messages|raw }}{% endif %}
 
 {% if config.forms.dropzone.enabled %}
 <div id="dropzone-template" style="display:none;">

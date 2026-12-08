@@ -6,6 +6,7 @@ refresh_prevention: false
 client_side_validation: true
 debug: false
 inline_errors: false
+message_position: top      # top | before_buttons | bottom: where a form's status message is shown
 modular_form_fix: true
 files:
   multiple: false          # To allow multiple files, default is single
