@@ -53,6 +53,22 @@
             errorMsg.className = 'form-message error';
             errorMsg.textContent = message;
             errorMsgContainer.insertBefore(errorMsg, errorMsgContainer.firstChild);
+            // .form-messages stays in place here, so its live region announces the error; just bring it into view.
+            errorMsg.scrollIntoView({ block: 'center' });
+        },
+
+        /**
+         * Focus the form's message after its content was replaced, so a screen reader reads it
+         * and a long form scrolls back up to it. The region itself is new after the swap, so
+         * aria-live alone would stay silent.
+         * @param {HTMLElement} wrapper - The form wrapper that was updated
+         */
+        revealMessages: function(wrapper) {
+            const region = wrapper.querySelector('.form-messages');
+            if (!region || !region.textContent.trim()) return;
+
+            region.focus({ preventScroll: true });
+            region.scrollIntoView({ block: 'center' });
         }
     };
 
@@ -118,6 +134,7 @@
             try {
                 this._updateWrapperContent(tempDiv, wrapperElement, wrapperId, formId);
                 this._reinitializeUpdatedForm(wrapperElement, formId);
+                Core.revealMessages(wrapperElement);
             } catch (e) {
                 console.error(`Error during content update for wrapper ${wrapperId}:`, e);
                 Core.displayError(wrapperElement, 'An error occurred updating the form content.');

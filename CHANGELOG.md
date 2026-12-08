@@ -1,3 +1,11 @@
+# v9.2.14
+## 12/08/2026
+
+1. [](#new)
+    * New `message_position` option (`top`, `before_buttons` or `bottom`) sets where a form's status message appears, per form or as a plugin default. The default stays `top` [#667](https://github.com/getgrav/grav-plugin-form/issues/667)
+1. [](#improved)
+    * A form's status message now sits in an always-present `aria-live` region, and after a submit (normal or `xhr_submit`) it is focused and scrolled into view, so screen readers read it out and it isn't missed above a long form [#667](https://github.com/getgrav/grav-plugin-form/issues/667)
+
 # v9.2.13
 ## 12/05/2026
 
