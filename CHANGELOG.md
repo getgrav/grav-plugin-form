@@ -1,3 +1,9 @@
+# v9.2.16
+## 12/10/2026
+
+1. [](#bugfix)
+    * A form upload no longer replaces a file that is already in its destination folder, such as the page's own images or an earlier visitor's upload. A name that is taken now always gets the date prefix that `avoid_overwriting: true` used to add, so `avoid_overwriting` no longer has any effect
+
 # v9.2.15
 ## 12/09/2026
 

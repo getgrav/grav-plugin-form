@@ -760,12 +760,9 @@ class Form implements FormInterface, ArrayAccess
             ];
         }
 
-        // Handle conflicting name if needed
-        if ($settings->avoid_overwriting) {
-            if (file_exists($destination . '/' . $filename)) {
-                $filename = date('YmdHis') . '-' . $filename;
-            }
-        }
+        // Never replace a file that's already in the destination, such as the page's
+        // own media or an earlier visitor's upload: a name that's taken gets a date prefix.
+        $filename = static::freeUploadName((string) $destination, $filename);
 
         // Prepare object for later save
         $path = $destination . '/' . $filename;
@@ -1209,6 +1206,14 @@ class Form implements FormInterface, ArrayAccess
                     throw new RuntimeException(sprintf($grav['language']->translate('PLUGIN_FORM.FILEUPLOAD_UNABLE_TO_MOVE', null, true), '"' . $upload->getClientFilename() . '"', $destination));
                 }
 
+                // The name was free when the file was uploaded, but another submission
+                // may have saved a file under it since. Don't replace that file.
+                if (file_exists($destination)) {
+                    $grav = Grav::instance();
+                    $grav['log']->warning(sprintf('Form upload not saved: %s already exists', $destination));
+                    throw new RuntimeException(sprintf($grav['language']->translate('PLUGIN_FORM.FILEUPLOAD_UNABLE_TO_MOVE', null, true), '"' . $upload->getClientFilename() . '"', $destination));
+                }
+
                 try {
                     $upload->moveTo($destination);
                 } catch (RuntimeException $e) {
@@ -1567,6 +1572,31 @@ class Form implements FormInterface, ArrayAccess
         }
 
         return static::uploadFolderAllowed($folder, $user, $templates, $scratch);
+    }
+
+    /**
+     * A name for an upload that no file in the folder has yet: the name itself when
+     * it's free, otherwise the name with a date prefix, plus a counter if that's taken too.
+     *
+     * @param string $folder
+     * @param string $filename
+     * @param string|null $prefix Defaults to the current date and time (YmdHis).
+     * @return string
+     */
+    public static function freeUploadName(string $folder, string $filename, ?string $prefix = null): string
+    {
+        $folder = rtrim($folder, '/');
+        if (!file_exists($folder . '/' . $filename)) {
+            return $filename;
+        }
+
+        $prefix = $prefix ?? date('YmdHis');
+        $candidate = $prefix . '-' . $filename;
+        for ($i = 2; file_exists($folder . '/' . $candidate); $i++) {
+            $candidate = $prefix . '-' . $i . '-' . $filename;
+        }
+
+        return $candidate;
     }
 
     /**
