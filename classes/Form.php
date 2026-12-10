@@ -1032,6 +1032,8 @@ class Form implements FormInterface, ArrayAccess
         try {
             $grav->fireEvent('onFormPrepareValidation', new Event(['form' => $this]));
 
+            $this->ignoreHiddenConditionalFields();
+
             $this->data->validate();
             $this->data->filter();
 
@@ -1236,7 +1238,7 @@ class Form implements FormInterface, ArrayAccess
             }
             $isUpload = in_array($field['type'] ?? null, ['file', 'filepond'], true)
                 || (isset($field['filesize']) && isset($field['accept']));
-            if ($isUpload && !empty($field['validate']['required'])) {
+            if ($isUpload && !empty($field['validate']['required']) && empty($field['validate']['ignore'])) {
                 $field['name'] = $field['name'] ?? $key;
                 $found[] = $field;
             }
@@ -1246,6 +1248,90 @@ class Form implements FormInterface, ArrayAccess
         }
 
         return $found;
+    }
+
+    /**
+     * The fields of a `conditional` field are only rendered when its `condition` is true. Evaluate the
+     * same condition against the submitted values, the way the template does, and mark the fields of
+     * every conditional that comes out false as `validate.ignore`. They are then neither validated nor
+     * kept: a required field the visitor was never shown can't block the form, and a value posted for
+     * it by hand never reaches the process actions.
+     *
+     * @return void
+     */
+    protected function ignoreHiddenConditionalFields(): void
+    {
+        $fields = $this->items['fields'] ?? null;
+        if (!is_array($fields) || !$this->ignoreFalseConditionals($fields)) {
+            return;
+        }
+
+        $data = $this->data->toArray();
+        $this->items['fields'] = $fields;
+        $this->blueprint = null;
+        $this->setAllData($data);
+    }
+
+    /**
+     * @param array $fields
+     * @return bool True if any field was marked to be ignored.
+     */
+    protected function ignoreFalseConditionals(array &$fields): bool
+    {
+        $changed = false;
+        foreach ($fields as &$field) {
+            if (!is_array($field) || empty($field['fields']) || !is_array($field['fields'])) {
+                continue;
+            }
+
+            if (($field['type'] ?? null) === 'conditional' && isset($field['condition'])
+                && !$this->evaluateCondition((string) $field['condition'])) {
+                Blueprint::addPropertyRecursive($field, 'validate', ['ignore' => true]);
+                $changed = true;
+
+                continue;
+            }
+
+            $changed = $this->ignoreFalseConditionals($field['fields']) || $changed;
+        }
+        unset($field);
+
+        return $changed;
+    }
+
+    /**
+     * Same evaluation as templates/forms/fields/conditional/conditional.html.twig: the sandboxed
+     * `evaluate()`, with `'true'` and `'false'` read as booleans. A condition that fails to render
+     * counts as true, so its fields keep being validated as before.
+     *
+     * @param string $condition
+     * @return bool
+     */
+    protected function evaluateCondition(string $condition): bool
+    {
+        $grav = Grav::instance();
+        $vars = ['form' => $this];
+        // Twig only gets `page` when the page renders, and the template's condition can use it.
+        if (isset($grav['page'])) {
+            $vars['page'] = $grav['page'];
+        }
+
+        try {
+            $value = $grav['twig']->processString('{{ ' . $condition . ' }}', $vars);
+        } catch (\Throwable $e) {
+            $grav['log']->warning(sprintf("Form '%s': conditional field condition failed: %s", $this->name, $e->getMessage()));
+
+            return true;
+        }
+
+        if ($value === 'true') {
+            return true;
+        }
+        if ($value === 'false') {
+            return false;
+        }
+
+        return (bool) $value;
     }
 
     /**

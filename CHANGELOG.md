@@ -1,3 +1,9 @@
+# v9.2.15
+## 12/09/2026
+
+1. [](#bugfix)
+    * A `conditional` field's condition is now also checked when the form is submitted. Fields inside a conditional that is false are skipped by validation and left out of the submitted data, so a required field the visitor was never shown no longer blocks the form, and a value posted for it by hand never reaches the process actions. A condition that reads the query string (`uri.query`) is false on submit, because the form posts without it [#668](https://github.com/getgrav/grav-plugin-form/issues/668)
+
 # v9.2.14
 ## 12/08/2026
 
