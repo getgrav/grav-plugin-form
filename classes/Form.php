@@ -68,6 +68,9 @@ class Form implements FormInterface, ArrayAccess
     /** @var int */
     public const BYTES_TO_MB = 1048576;
 
+    /** The one folder of cache/ and tmp/ that form uploads may go in, as cache://form-uploads or tmp://form-uploads. */
+    public const SCRATCH_UPLOAD_FOLDER = 'form-uploads';
+
     /** @var string */
     public $message;
     /** @var int */
@@ -748,10 +751,10 @@ class Form implements FormInterface, ArrayAccess
         }
 
         // The destination is set by whoever edits the page and the file comes from
-        // whoever submits the form, so keep it inside user/, cache/ or tmp/ and out of
-        // every folder Twig loads templates from.
+        // whoever submits the form, so keep it inside user/ or the form-uploads folder
+        // of cache/ or tmp/, and out of every folder Twig loads templates from.
         if (!static::isAllowedUploadFolder((string) $destination)) {
-            $grav['log']->warning(sprintf('Form upload refused: destination "%s" is outside user/, cache/ and tmp/, or in a folder uploads may not go', $settings->destination));
+            $grav['log']->warning(sprintf('Form upload refused: destination "%s" is outside user/, cache://form-uploads and tmp://form-uploads, or in a folder uploads may not go', $settings->destination));
 
             return [
                 'status'  => 'error',
@@ -1534,11 +1537,13 @@ class Form implements FormInterface, ArrayAccess
     }
 
     /**
-     * Can a form upload be stored in this folder? Only inside user/, cache/ or tmp/,
-     * and never in a folder Twig loads templates from (every file there is template
-     * code, whatever its extension, and a theme template can include it by name), nor
-     * in the configuration, environment, account, theme, plugin or blueprint folders,
-     * nor in the cache and tmp folders Grav loads compiled code or saved state from.
+     * Can a form upload be stored in this folder? Only inside user/, or inside the
+     * form-uploads folder of cache/ or tmp/, and never in a folder Twig loads templates
+     * from (every file there is template code, whatever its extension, and a theme
+     * template can include it by name), nor in the configuration, environment, account,
+     * theme, plugin or blueprint folders. The rest of cache/ and tmp/ is where Grav and
+     * plugins keep compiled code, cached objects, locks and saved state under names
+     * that can be worked out in advance, so uploads never go there.
      *
      * @param string $folder A path relative to the Grav root, an absolute path or a stream.
      * @return bool
@@ -1621,8 +1626,9 @@ class Form implements FormInterface, ArrayAccess
                 continue;
             }
 
-            // Folders Grav loads compiled PHP, cached objects and saved form state from.
-            return !preg_match('#^(?:compiled|twig|doctrine|forms)(?:/|$)#', substr($folder, strlen($root) + 1));
+            // Only the folder kept for form uploads: everything else in cache/ and tmp/
+            // belongs to Grav and plugins, which read their files back by name.
+            return (bool) preg_match('#^' . preg_quote(static::SCRATCH_UPLOAD_FOLDER, '#') . '(?:/|$)#', substr($folder, strlen($root) + 1));
         }
 
         $userRoot = static::normalizeFolder($userRoot);

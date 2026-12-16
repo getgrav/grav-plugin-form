@@ -35,10 +35,9 @@ class UploadDestinationTest extends TestCase
             'page folder named like an account' => ['user/pages/accounts'],
             'folder starting like a refused one' => ['user/configuration'],
             'images folder' => ['user/images/uploads'],
-            'cache subfolder' => ['cache/applications'],
-            'cache subfolder not created yet' => ['cache/uploads/resumes'],
-            'cache folder named like a refused one' => ['cache/twiglets'],
-            'tmp subfolder' => ['tmp/uploads'],
+            'cache form-uploads folder' => ['cache/form-uploads'],
+            'cache form-uploads subfolder not created yet' => ['cache/form-uploads/resumes'],
+            'tmp form-uploads subfolder' => ['tmp/form-uploads/applications'],
         ];
     }
 
@@ -92,6 +91,17 @@ class UploadDestinationTest extends TestCase
             'dot-dot from cache into config' => ['cache/../user/config'],
             'dot-dot from cache into compiled' => ['cache/applications/../compiled'],
             'folder next to cache' => ['cache-old/applications'],
+            'cache folder outside form-uploads' => ['cache/applications'],
+            'tmp folder outside form-uploads' => ['tmp/uploads'],
+            'cache folder named like a refused one' => ['cache/twiglets'],
+            'plugin object cache' => ['cache/login/login_attempts/@/X/B'],
+            'plugin cache folder' => ['cache/api'],
+            'core object cache' => ['cache/grav/abc123/g-def456/A/B'],
+            'job lock folder' => ['tmp/scheduler'],
+            'captcha token folder' => ['tmp/cap/t/ab'],
+            'folder starting like form-uploads' => ['cache/form-uploads-old'],
+            'form-uploads below another folder' => ['cache/login/form-uploads'],
+            'dot-dot out of form-uploads' => ['cache/form-uploads/../login/login_attempts'],
         ];
     }
 

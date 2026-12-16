@@ -1,3 +1,9 @@
+# v9.2.17
+## 12/16/2026
+
+1. [](#bugfix)
+    * File field uploads into `cache://` or `tmp://` now only go in their `form-uploads` folder, such as `cache://form-uploads/applications` or `tmp://form-uploads`. The rest of those folders is where Grav and plugins keep their own cached data, locks and saved state, and a form with any other `cache://` or `tmp://` destination now refuses uploads with "Destination not allowed". Move such a form to `cache://form-uploads/...`, or to `user-data://` if its uploads should be kept
+
 # v9.2.16
 ## 12/10/2026
 
