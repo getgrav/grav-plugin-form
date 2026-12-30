@@ -108,16 +108,7 @@
         {% do assets.addJs('plugin://form/assets/dropzone-reinit.js', { 'group': 'bottom', 'loading': 'defer', 'priority': 90 }) %}
     {% endif %}
 
-    {# jQuery goes in 'bottom' so it still loads on themes that write the head group
-       out before the form renders. If the theme registered it already, leave that
-       alone: assets are keyed by path, so adding it again would move the theme's
-       own copy out of the head. #}
-    {% set jquery_src = assets.getCollections().jquery ?? 'jquery' %}
-    {% if jquery_src is iterable or assets.getJs(jquery_src) is null %}
-        {% do assets.addJs('jquery', { 'group': 'bottom', 'priority': 101 }) %}
-    {% endif %}
-    {% do assets.addJs('plugin://form/assets/form.vendor.js', { 'group': 'bottom', 'loading': 'defer', 'priority': 100 }) %}
-    {% do assets.addJs('plugin://form/assets/form.min.js', { 'group': 'bottom', 'loading': 'defer', 'priority': 99  }) %}
+    {% include 'partials/form-scripts.html.twig' %}
     {% do assets.addCss('plugin://form/assets/dropzone.min.css', { 'group': 'form'}) %}
     {{ assets.css('form')|raw }}
     {% do assets.addInlineJs("

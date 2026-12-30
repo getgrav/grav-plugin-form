@@ -1,3 +1,9 @@
+# v9.2.18
+## 12/30/2026
+
+1. [](#bugfix)
+    * Tabs, the `array` field and `keep_alive` work on themes that don't load jQuery themselves, such as Quark 2. Before, a form's tabs only switched if it also had a `file` field, which was the only one to load jQuery [#669](https://github.com/getgrav/grav-plugin-form/issues/669)
+
 # v9.2.17
 ## 12/16/2026
 
