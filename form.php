@@ -27,6 +27,9 @@ use Grav\Plugin\Form\Forms;
 use Grav\Plugin\Form\TwigExtension;
 use RecursiveArrayIterator;
 use RecursiveIteratorIterator;
+use ReflectionFunction;
+use ReflectionMethod;
+use ReflectionNamedType;
 use RocketTheme\Toolbox\File\JsonFile;
 use RocketTheme\Toolbox\File\YamlFile;
 use RocketTheme\Toolbox\File\File;
@@ -974,10 +977,46 @@ class FormPlugin extends Plugin
                 if (is_string($callable) && !function_exists($callable)) {
                     throw new RuntimeException('Form cannot be processed (function does not exist)');
                 }
+                if (!$this->isFormHandler($callable)) {
+                    throw new RuntimeException('Form cannot be processed (the first parameter of the called function or method must be the form: name it $form or type it as FormInterface)');
+                }
 
                 $callable($form);
                 break;
         }
+    }
+
+    /**
+     * Whether the callable of a `call` action is written to handle a form.
+     *
+     * A form definition names the callable as text, so only functions and methods that take the form as
+     * their first parameter are run: it is typed as the form class or interface, or it is called `$form`.
+     * A closure or an object's method can only come from PHP code and is used as it is.
+     *
+     * @param mixed $callable
+     * @return bool
+     */
+    protected function isFormHandler($callable): bool
+    {
+        if (is_string($callable)) {
+            $function = new ReflectionFunction($callable);
+        } elseif (is_array($callable) && is_string($callable[0])) {
+            $function = new ReflectionMethod($callable[0], $callable[1]);
+        } else {
+            return true;
+        }
+
+        $parameter = $function->getParameters()[0] ?? null;
+        if (null === $parameter) {
+            return false;
+        }
+
+        $type = $parameter->getType();
+        if ($type instanceof ReflectionNamedType && !$type->isBuiltin()) {
+            return is_a($type->getName(), FormInterface::class, true);
+        }
+
+        return $parameter->getName() === 'form';
     }
 
     /**

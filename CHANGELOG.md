@@ -3,6 +3,7 @@
 
 1. [](#bugfix)
     * Tabs, the `array` field and `keep_alive` work on themes that don't load jQuery themselves, such as Quark 2. Before, a form's tabs only switched if it also had a `file` field, which was the only one to load jQuery [#669](https://github.com/getgrav/grav-plugin-form/issues/669)
+    * The `call` process action only runs a function or method whose first parameter is the form, typed as `Form` or `FormInterface` or named `$form`. If your own handler calls it something else, rename the parameter. Thanks [@SlayerSam](https://github.com/SlayerSam)
 
 # v9.2.17
 ## 12/16/2026
