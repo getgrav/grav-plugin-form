@@ -1,3 +1,15 @@
+# v9.2.18
+## 12/30/2026
+
+1. [](#bugfix)
+    * The plugin loads on PHP 7.3 again, which Grav 1.7 still supports. Since 9.2.7 it stopped the whole site there with a parse error
+    * Tabs, the `array` field and `keep_alive` work on themes that don't load jQuery themselves, such as Quark 2. Before, a form's tabs only switched if it also had a `file` field, which was the only one to load jQuery [#669](https://github.com/getgrav/grav-plugin-form/issues/669)
+    * The `call` process action only runs a function or method whose first parameter is the form, typed as `Form` or `FormInterface` or named `$form`. If your own handler calls it something else, rename the parameter. Thanks [@SlayerSam](https://github.com/SlayerSam)
+    * A `display` field's `file` follows the page rules of Grav 2.2.49: a file of another page that is unpublished or has access rules is not shown. Thanks [@SlayerSam](https://github.com/SlayerSam)
+    * A failed form submission goes back to the page the visitor was given, so on a page that needs a login it now shows the login form (or the "unauthorized" page) instead of the page behind it. That also covers a session that ran out while the form was open
+    * The `display` form action checks the access rules of the page it opens. A visitor who can't open that page is sent to its URL once the other actions have run, and gets the login form or the "unauthorized" page there. If your thank-you page has `access` rules only to stop direct visits, remove them, or visitors will be asked to log in after submitting the form. Thanks [@SlayerSam](https://github.com/SlayerSam)
+    * A form that is found on another page by its name follows that page's own `login: parent_acl` setting too, not only the one in the Login plugin's settings
+
 # v9.2.17
 ## 12/16/2026
 

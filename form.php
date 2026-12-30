@@ -27,6 +27,9 @@ use Grav\Plugin\Form\Forms;
 use Grav\Plugin\Form\TwigExtension;
 use RecursiveArrayIterator;
 use RecursiveIteratorIterator;
+use ReflectionFunction;
+use ReflectionMethod;
+use ReflectionNamedType;
 use RocketTheme\Toolbox\File\JsonFile;
 use RocketTheme\Toolbox\File\YamlFile;
 use RocketTheme\Toolbox\File\File;
@@ -67,6 +70,8 @@ class FormPlugin extends Plugin
     protected $twig_site_ready = false;
     /** @var array */
     protected $json_response = [];
+    /** @var PageInterface|null the page this request was given, before any form action changes it */
+    protected $request_page;
 
 
     /**
@@ -224,7 +229,9 @@ class FormPlugin extends Plugin
                 'name' => trim($name),
                 'route' => trim((string) $sc->getParameter('route', '')),
                 'class' => trim((string) preg_replace('/[^A-Za-z0-9_\- ]/', '', (string) $sc->getParameter('class', ''))),
-            ], static fn ($value) => $value !== '');
+            ], static function ($value) {
+                return $value !== '';
+            });
 
             return '<!--grav-form:' . base64_encode((string) json_encode($args)) . '-->';
         });
@@ -435,7 +442,7 @@ class FormPlugin extends Plugin
 
         /** @var PageInterface $page */
         $page = $this->grav['page'];
-
+        $this->request_page = $page;
 
         // DEPRECATED: This should no longer ever happen
         if (!$this->forms) {
@@ -808,6 +815,17 @@ class FormPlugin extends Plugin
                     throw new RuntimeException('Display page not found. Please check the page exists.', 400);
                 }
 
+                // Send a visitor who can't open the page to its URL instead, once the remaining actions
+                // have run, so they get the same answer as from a direct visit.
+                // A module follows the page that holds it.
+                $holder = $page->isModule() ? $page->parent() : null;
+                if (!$this->isPageAccessible($page) || ($holder && !$this->isPageAccessible($holder))) {
+                    $page = $holder ?? $page;
+                    $event['redirect'] = $page->url(true);
+                    $event['redirect_code'] = 303;
+                    break;
+                }
+
                 unset($this->grav['page']);
                 $this->grav['page'] = $page;
                 break;
@@ -974,10 +992,46 @@ class FormPlugin extends Plugin
                 if (is_string($callable) && !function_exists($callable)) {
                     throw new RuntimeException('Form cannot be processed (function does not exist)');
                 }
+                if (!$this->isFormHandler($callable)) {
+                    throw new RuntimeException('Form cannot be processed (the first parameter of the called function or method must be the form: name it $form or type it as FormInterface)');
+                }
 
                 $callable($form);
                 break;
         }
+    }
+
+    /**
+     * Whether the callable of a `call` action is written to handle a form.
+     *
+     * A form definition names the callable as text, so only functions and methods that take the form as
+     * their first parameter are run: it is typed as the form class or interface, or it is called `$form`.
+     * A closure or an object's method can only come from PHP code and is used as it is.
+     *
+     * @param mixed $callable
+     * @return bool
+     */
+    protected function isFormHandler($callable): bool
+    {
+        if (is_string($callable)) {
+            $function = new ReflectionFunction($callable);
+        } elseif (is_array($callable) && is_string($callable[0])) {
+            $function = new ReflectionMethod($callable[0], $callable[1]);
+        } else {
+            return true;
+        }
+
+        $parameter = $function->getParameters()[0] ?? null;
+        if (null === $parameter) {
+            return false;
+        }
+
+        $type = $parameter->getType();
+        if ($type instanceof ReflectionNamedType && !$type->isBuiltin()) {
+            return is_a($type->getName(), FormInterface::class, true);
+        }
+
+        return $parameter->getName() === 'form';
     }
 
     /**
@@ -1022,20 +1076,15 @@ class FormPlugin extends Plugin
             $this->grav['session']->unique_form_id = null;
         }
 
-        /** @var Uri $uri */
-        $uri = $this->grav['uri'];
-        $route = $uri->route();
-
         /** @var Twig $twig */
         $twig = $this->grav['twig'];
         $twig->twig_vars['form'] = $form;
 
-        /** @var Pages $pages */
-        $pages = $this->grav['pages'];
-        $page = $pages->find($route, true);
-        if ($page) {
+        // Go back to the page of this request, as a `display` action may have changed it. This is not
+        // looked up by route: another plugin may have chosen a different page for it, such as the login page.
+        if ($this->request_page) {
             unset($this->grav['page']);
-            $this->grav['page'] = $page;
+            $this->grav['page'] = $this->request_page;
         }
 
         $event->stopPropagation();
@@ -1372,11 +1421,12 @@ class FormPlugin extends Plugin
      * @return array
      */
     /**
-     * Can the current user reach the page that owns a form?
+     * Can the current user open a page, such as the one that owns a form?
      *
      * Access rules belong to the Login plugin, so ask it rather than re-reading
      * the `access:` header here: rules can be inherited from a parent when
-     * `parent_acl` is enabled, a session that has not completed its 2FA challenge
+     * `parent_acl` is enabled (in the plugin settings or the page's own `login:`
+     * header, merged the way Login does it), a session that has not completed its 2FA challenge
      * must still be denied, and other plugins can veto through the same event.
      * With no Login plugin installed there are no page access rules on the site
      * at all, so there is nothing to enforce. (GHSA-33m4-m988-5fvh)
@@ -1395,11 +1445,13 @@ class FormPlugin extends Plugin
             return true;
         }
 
-        return $login->isUserAuthorizedForPage(
-            $this->grav['user'],
-            $page,
-            new Data((array) $this->grav['config']->get('plugins.login'))
-        );
+        $config = (array) $this->grav['config']->get('plugins.login');
+        $header = $page->header()->login ?? null;
+        if (is_array($header)) {
+            $config = array_merge($config, $header);
+        }
+
+        return $login->isUserAuthorizedForPage($this->grav['user'], $page, new Data($config));
     }
 
     protected function findFormByName(string $name): array

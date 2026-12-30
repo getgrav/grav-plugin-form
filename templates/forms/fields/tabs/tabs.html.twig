@@ -1,8 +1,7 @@
 {% extends "forms/field.html.twig" %}
 
 {% if not grav.admin %}
-{% do assets.addJs('plugin://form/assets/form.vendor.js', { 'group': 'bottom', 'loading': 'defer' }) %}
-{% do assets.addJs('plugin://form/assets/form.min.js', { 'group': 'bottom', 'loading': 'defer' }) %}
+{% do include('partials/form-scripts.html.twig') %}
 {% endif %}
 
 {% block field %}

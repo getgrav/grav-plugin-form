@@ -1,0 +1,13 @@
+{# form.min.js and what it needs, for the fields that depend on it (tabs, array, file) and for keep_alive.
+   It uses jQuery, which not every theme loads.
+
+   jQuery goes in 'bottom' so it still loads on themes that write the head group
+   out before the form renders. If the theme registered it already, leave that
+   alone: assets are keyed by path, so adding it again would move the theme's
+   own copy out of the head. #}
+{% set jquery_src = assets.getCollections().jquery ?? 'jquery' %}
+{% if jquery_src is iterable or assets.getJs(jquery_src) is null %}
+    {% do assets.addJs('jquery', { 'group': 'bottom', 'priority': 101 }) %}
+{% endif %}
+{% do assets.addJs('plugin://form/assets/form.vendor.js', { 'group': 'bottom', 'loading': 'defer', 'priority': 100 }) %}
+{% do assets.addJs('plugin://form/assets/form.min.js', { 'group': 'bottom', 'loading': 'defer', 'priority': 99 }) %}
