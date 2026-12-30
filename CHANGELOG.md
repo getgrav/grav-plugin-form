@@ -2,6 +2,7 @@
 ## 12/30/2026
 
 1. [](#bugfix)
+    * The plugin loads on PHP 7.3 again, which Grav 1.7 still supports. Since 9.2.7 it stopped the whole site there with a parse error
     * Tabs, the `array` field and `keep_alive` work on themes that don't load jQuery themselves, such as Quark 2. Before, a form's tabs only switched if it also had a `file` field, which was the only one to load jQuery [#669](https://github.com/getgrav/grav-plugin-form/issues/669)
     * The `call` process action only runs a function or method whose first parameter is the form, typed as `Form` or `FormInterface` or named `$form`. If your own handler calls it something else, rename the parameter. Thanks [@SlayerSam](https://github.com/SlayerSam)
     * A `display` field's `file` follows the page rules of Grav 2.2.49: a file of another page that is unpublished or has access rules is not shown. Thanks [@SlayerSam](https://github.com/SlayerSam)

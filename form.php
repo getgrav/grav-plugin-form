@@ -227,7 +227,9 @@ class FormPlugin extends Plugin
                 'name' => trim($name),
                 'route' => trim((string) $sc->getParameter('route', '')),
                 'class' => trim((string) preg_replace('/[^A-Za-z0-9_\- ]/', '', (string) $sc->getParameter('class', ''))),
-            ], static fn ($value) => $value !== '');
+            ], static function ($value) {
+                return $value !== '';
+            });
 
             return '<!--grav-form:' . base64_encode((string) json_encode($args)) . '-->';
         });
