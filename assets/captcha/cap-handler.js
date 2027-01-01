@@ -48,7 +48,8 @@
 
     /**
      * Wire up a single invisible-mode Cap container:
-     *   - starts a speculative background solve
+     *   - starts solving in the background when the visitor first touches the
+     *     form, so a page that is only read does no work and asks for nothing
      *   - intercepts the enclosing form's submit and solves again first when
      *     the token is missing, spent or too old
      *   - exposes __capReset / __capWired on the container so we can
@@ -105,13 +106,18 @@
                 .finally(() => { solvePromise = null; });
             return solvePromise;
         };
-        solve().catch(() => {});
-
-        // Back on a page that sat open: start the new solve as soon as the
-        // visitor touches the form, so the submit doesn't have to wait for it.
-        form.addEventListener('focusin', () => {
+        // Start as soon as the visitor touches the form, so the submit doesn't
+        // have to wait for it: a field gets the focus, the pointer comes over
+        // the form, or the browser fills it in. Each focus asks again, which
+        // also covers a page that sat open until its token went stale.
+        const wake = () => {
             if (!solvePromise && !hasFreshToken()) solve().catch(() => {});
-        });
+        };
+        form.addEventListener('focusin', wake);
+        form.addEventListener('pointerover', wake, { once: true });
+        form.addEventListener('input', wake, { once: true });
+        // A field with autofocus has the focus already.
+        if (form.contains(document.activeElement)) wake();
 
         container.__capReset = () => {
             try { cap.reset(); } catch (e) { /* ignore */ }

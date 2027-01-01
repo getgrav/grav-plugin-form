@@ -1,3 +1,9 @@
+# v9.2.19
+## 01/01/2027
+
+1. [](#improved)
+    * The invisible Cap captcha starts solving when the visitor first touches the form, not when the page opens. A page with a form that is only read, such as one with a newsletter form in the footer, no longer uses the visitor's processor or asks the server for a challenge, and Lighthouse no longer reports a console error there. A form sent before it is solved waits for it, as before
+
 # v9.2.18
 ## 12/30/2026
 
