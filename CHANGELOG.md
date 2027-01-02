@@ -1,3 +1,9 @@
+# v9.2.20
+## 01/02/2027
+
+1. [](#bugfix)
+    * A form shown from another page, for example with `forms({ route: '/forms/contact' })`, no longer disappears in the default language of a multi-language site when `sitemap.xml` is the first page requested after the cache was cleared. Thanks [@filippomasoni](https://github.com/filippomasoni) [#670](https://github.com/getgrav/grav-plugin-form/issues/670)
+
 # v9.2.19
 ## 01/01/2027
 
