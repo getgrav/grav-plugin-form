@@ -1101,9 +1101,16 @@ class FormPlugin extends Plugin
         $route = ($page->home() ? '/' : $page->route()) ?? '/';
         $lang = $this->grav['language']->getLanguage();
 
-        if (!isset($this->forms[$lang][$route][$name])) {
+        $known = isset($this->forms[$lang][$route][$name]);
+        if (!$known) {
             $form['_page_routable'] = !$page->isModule();
             $this->forms[$lang][$route][$name] = $form;
+        }
+
+        // The pages can be built more than once in a request, each time under their own cache id: the
+        // sitemap builds them for every language. A form known from the first build has to be saved for
+        // the later ones too, or the requests that load those pages from the cache never see it.
+        if (!$known || $this->forms_cache_id !== $this->getFormCacheId()) {
             $this->saveCachedForms();
         }
     }
